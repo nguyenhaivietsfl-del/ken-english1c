@@ -272,7 +272,7 @@ function finishEx(auto) {
   var r = S.data.ex[EX.key] || {}; r.tries = (r.tries || 0) + 1; r.best = Math.max(r.best || 0, pct); r.last = pct; if (pass) r.pass = true; r.at = today(); S.data.ex[EX.key] = r;
   var d = day(); d.ex = (d.ex || 0) + 1; if (pass) d.pass = (d.pass || 0) + 1; S.save();
   var title = (EX.sk === 'L' ? 'Nghe' : 'Đọc') + ' Dạng ' + EX.G.d + ' (' + EX.G.name + ') – Exercise ' + e.n;
-  if (window.KT) KT.ev(EX.sk === 'L' ? 'listen' : 'read', title, pct, { ok: ok, n: tot, pass: pass, mins: Math.round(secs / 6) / 10, viol: EX.viol, auto: !!auto, ans: rows.map(function (x) { return x.lb + ': ' + (x.u || '–') + (x.ok ? ' ✓' : ' ✗'); }).slice(0, 40) });
+  if (window.KT) KT.ev(EX.sk === 'L' ? 'listen' : 'read', title, pct, { ok: ok, n: tot, pass: pass, mins: Math.round(secs / 6) / 10, viol: EX.viol, auto: !!auto, answers: rows.map(function (x) { return (x.ok ? '✓ ' : '✗ ') + x.lb + ': HS ' + (x.u || '(bỏ trống)') + (x.ok ? '' : ' · Đúng ' + x.a); }) });
   var st = student || {};
   var txt = '📘 ENGLISH 1C – ' + title + '\n👤 ' + (st.name || '') + ' · ' + (st.stt ? 'STT ' + st.stt + ' · ' : '') + 'Lớp ' + (st.cls || '') + ' · ' + (st.school || '') + '\n🕒 ' + nowStr() + ' · làm ' + mmss(secs) + ' phút' + (EX.viol ? ' · ⚠️ rời trang ' + EX.viol + ' lần' : '') + (auto ? ' · hết giờ tự nộp' : '') +
     '\n🎯 Kết quả: ' + ok + '/' + tot + ' câu = ' + pct + '% → ' + (pass ? '✅ ĐẠT (lần làm thứ ' + r.tries + ')' : '❌ CHƯA ĐẠT 80% (lần làm thứ ' + r.tries + ')') +
