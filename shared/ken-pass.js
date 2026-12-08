@@ -1,5 +1,5 @@
 /* KEN PASS – yêu cầu đạt ≥ 70% cho mọi bài + lưu tiến trình các lần làm để HS chụp gửi GV
-   Dùng: KEN_PASS.mount({ app: 'thpt', key: 'id-bai', title: 'Tên bài', pct: 69, st: student, el: phanTuChen })
+   Dùng: KEN_PASS.mount({ app: 'thpt', key: 'id-bai', title: 'Tên bài', pct: 69, st: student, el: phanTuChen, need: 55 }) – need tuỳ chọn, mặc định 70
 */
 (function () {
   var NEED = 70;
@@ -23,6 +23,7 @@
     save(o.app, o.st, d); return H;
   }
   function html(o, H) {
+    var NEED = o.need || KEN_PASS.NEED;
     var st = o.st || {}, last = H[H.length - 1], ok = last.p >= NEED, firstPass = -1;
     H.forEach(function (x, i) { if (firstPass < 0 && x.p >= NEED) firstPass = i; });
     var chips = H.map(function (x, i) { return '<span class="' + (x.p >= NEED ? 'p' : '') + (i === H.length - 1 ? ' l' : '') + '">L' + (i + 1) + ': ' + x.p + '%</span>'; }).join('');
@@ -33,7 +34,7 @@
       (H.length > 1 ? '<div class="kw">📈 Tiến trình: ' + H.map(function (x, i) { return 'L' + (i + 1) + ' ' + x.p + '%'; }).join(' → ') + (ok ? ' ✅' : '') + '</div>' : '') +
       (ok ? '<div class="cam">📸 Chụp màn hình khung này gửi giáo viên làm báo cáo' + (firstPass < H.length - 1 ? '' : ' (đạt ở lần ' + (firstPass + 1) + ')') + '</div>' : '<div class="kw">Mỗi lần làm lại đều được lưu ở đây – đạt ' + NEED + '% sẽ hiện khung báo cáo để chụp gửi giáo viên.</div>') + '</div>';
   }
-  function line(o, H) { var ok = H[H.length - 1].p >= NEED; return (ok ? '🎉 ĐẠT (≥' + NEED + '%)' : '⛔ CHƯA ĐẠT (cần ≥' + NEED + '%)') + ' · Tiến trình: ' + H.map(function (x, i) { return 'L' + (i + 1) + ' ' + x.p + '%'; }).join(' → '); }
+  function line(o, H) { var NEED = o.need || KEN_PASS.NEED; var ok = H[H.length - 1].p >= NEED; return (ok ? '🎉 ĐẠT (≥' + NEED + '%)' : '⛔ CHƯA ĐẠT (cần ≥' + NEED + '%)') + ' · Tiến trình: ' + H.map(function (x, i) { return 'L' + (i + 1) + ' ' + x.p + '%'; }).join(' → '); }
   window.KEN_PASS = {
     NEED: NEED,
     /* ghi 1 lần làm + chèn khung kết quả. o.el = phần tử để chèn SAU (mặc định: điểm số đầu tiên trong trang) */
@@ -42,12 +43,13 @@
         var H = record(o), box = document.createElement('div'); box.innerHTML = html(o, H);
         var el = o.el || document.querySelector(o.after || '.score, .big, .result .score');
         if (el && el.parentNode) el.parentNode.insertBefore(box.firstChild, el.nextSibling); else { var a = document.getElementById('app') || document.body; a.insertBefore(box.firstChild, a.firstChild); }
+        var NEED = o.need || KEN_PASS.NEED;
         if (window.KT && KT.ev && H[H.length - 1].p >= NEED && (H.length === 1 || H[H.length - 2].p < NEED)) KT.ev('pass', (o.title || '') + ' – ĐẠT ≥' + NEED + '%', H[H.length - 1].p, { tries: H.length, history: H.map(function (x) { return x.p; }).join(' → ') });
         return line(o, H);
       } catch (e) { return ''; }
     },
     /* chỉ xem (không ghi thêm lần làm) */
     view: function (o) { var d = load(o.app, o.st), H = d[String(o.key || o.title)]; if (!H || !H.length) return ''; return html(o, H); },
-    passed: function (app, st, key) { var H = load(app, st)[String(key)] || []; return H.some(function (x) { return x.p >= NEED; }); }
+    passed: function (app, st, key, need) { var H = load(app, st)[String(key)] || []; return H.some(function (x) { return x.p >= (need || NEED); }); }
   };
 })();

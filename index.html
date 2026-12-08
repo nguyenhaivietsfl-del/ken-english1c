@@ -43,6 +43,7 @@ h1{font-size:22px;margin:0 0 6px}h2{font-size:19px;margin:0 0 8px}h3{font-size:1
 .ch{display:flex;flex-wrap:wrap;gap:6px}.ch button{min-width:40px;padding:8px 10px;border-radius:10px;border:1.5px solid #c7d2fe;background:#fff;font-weight:800;cursor:pointer;font-family:inherit;font-size:14px;color:#1e1b4b}
 .ch button.on{background:#4f46e5;color:#fff;border-color:#4f46e5}
 .rv{border-radius:10px;padding:8px 10px;margin:6px 0;background:#f8fafc;font-size:14.5px}.rv.ok{background:#ecfdf5}.rv.bad{background:#fef2f2}
+.rv.near{background:#fffbeb}.df{font-size:14px;margin-top:3px}.dfu,.dfk{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;letter-spacing:.5px;background:#fff;border-radius:6px;padding:1px 6px}.dw{color:#dc2626;text-decoration:line-through;font-weight:800}.dm{background:#fde047;color:#7c2d12;font-weight:800;border-radius:3px}
 .rv .ex{margin-top:4px;font-size:13.5px;color:#374151;white-space:pre-line}
 .tr{white-space:pre-wrap;font-size:14px;background:#f8fafc;border-radius:10px;padding:10px;max-height:420px;overflow:auto}
 .score{font-size:52px;font-weight:900;line-height:1}.score small{font-size:20px;color:var(--mut)}
@@ -88,6 +89,25 @@ function copyText(u, msg) {
 }
 function loadScript(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 var PASS = 70;
+/* Nghe Dạng 1 (Letters and Numbers): khó → điền đúng ≥ 50% một câu vẫn tính đúng, đạt bài từ 55% */
+function needOf(sk, d) { return sk === 'L' && +d === 1 ? 55 : PASS; }
+function lenient(sk, d) { return sk === 'L' && +d === 1; }
+function sq(s) { return norm(s).replace(/[^a-z0-9]/g, ''); }
+function lev(a, b) { var m = a.length, n = b.length, D = []; for (var i = 0; i <= m; i++) { D[i] = [i]; for (var j = 1; j <= n; j++) D[i][j] = i ? Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : j; } return D; }
+/* độ giống (0–1) giữa bài làm và đáp án gần nhất */
+function simBest(u, alts) { var us = sq(u), best = { r: 0, k: alts[0] }; if (!us) return best; alts.forEach(function (a) { variants(a).forEach(function (v) { var ks = sq(v); if (!ks) return; var D = lev(us, ks), r = 1 - D[us.length][ks.length] / Math.max(us.length, ks.length); if (r > best.r) best = { r: r, k: a }; }); }); return best; }
+/* tô chỗ sai: chữ HS viết sai/thừa (đỏ, gạch), chữ còn thiếu/viết sai trong đáp án (vàng) */
+function diffHtml(u, k) {
+  var a = String(u || ''), b = String(k || ''), A = a.toLowerCase(), B = b.toLowerCase(), D = lev(A, B), i = A.length, j = B.length, ua = [], ka = [];
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && A[i - 1] === B[j - 1] && D[i][j] === D[i - 1][j - 1]) { ua.unshift([a[i - 1], 0]); ka.unshift([b[j - 1], 0]); i--; j--; }
+    else if (i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + 1) { ua.unshift([a[i - 1], 1]); ka.unshift([b[j - 1], 1]); i--; j--; }
+    else if (i > 0 && D[i][j] === D[i - 1][j] + 1) { ua.unshift([a[i - 1], 1]); i--; }
+    else { ka.unshift([b[j - 1], 1]); j--; }
+  }
+  function paint(L, cls) { return L.map(function (x) { var c = esc(x[0]); return x[1] ? (x[0] === ' ' ? '<span class="' + cls + '">␣</span>' : '<span class="' + cls + '">' + c + '</span>') : c; }).join(''); }
+  return '<div class="df">Em viết: <span class="dfu">' + (a ? paint(ua, 'dw') : '(bỏ trống)') + '</span></div><div class="df">Đáp án: <span class="dfk">' + paint(ka, 'dm') + '</span></div>';
+}
 
 /* ===================== HỌC VIÊN & TIẾN TRÌNH ===================== */
 var student = LSget('ke1_student', null), S = null, view = { tab: 'L' }, EX = null, VS = null;
@@ -144,10 +164,10 @@ function renderSkill(sk, D) {
   if (view.d) {
     var G = D.filter(function (x) { return x.d === view.d; })[0];
     var h = '<div class="card"><button class="btn ghost" id="bk">← Các dạng bài</button><h2 style="margin-top:10px">' + (sk === 'L' ? '🎧 Nghe' : '📖 Đọc') + ' – Dạng ' + G.d + ': ' + esc(G.name) + '</h2>' +
-      '<p class="muted small">' + G.ex.length + ' bài. Làm lần lượt: bài trước đạt <b>từ ' + PASS + '%</b> mới mở bài sau. Chưa đạt thì chưa xem được đáp án' + (sk === 'L' ? ', lời thoại' : ', lời giải') + ' – làm lại đến khi đạt.</p><div class="exl">';
+      '<p class="muted small">' + G.ex.length + ' bài. Làm lần lượt: bài trước đạt <b>từ ' + needOf(sk, G.d) + '%</b> mới mở bài sau.' + (lenient(sk, G.d) ? ' <b>Dạng này: điền đúng từ 50% một câu (VD sai 1–2 chữ cái) vẫn được tính đúng; web tô rõ chỗ em viết sai.</b>' : '') + ' Chưa đạt thì chưa xem được đáp án' + (sk === 'L' ? ', lời thoại' : ', lời giải') + ' – làm lại đến khi đạt.</p><div class="exl">';
     var open = true;
     G.ex.forEach(function (e, i) {
-      var r = rec(exKey(sk, G.d, e.n)), lock = !open, cls = r.pass ? 'pass' : lock ? 'lock' : 'cur';
+      var r = rec(exKey(sk, G.d, e.n)); if (!r.pass && r.best >= needOf(sk, G.d)) r.pass = true; var lock = !open, cls = r.pass ? 'pass' : lock ? 'lock' : 'cur';
       h += '<button class="exb ' + cls + '" data-i="' + i + '"' + (lock ? ' disabled' : '') + '><b>' + (lock ? '🔒 ' : r.pass ? '✅ ' : '▶️ ') + 'Exercise ' + e.n + '</b><span class="small muted">' + nQ(e) + ' câu · ' + Math.round(exTime(sk, e) / 60) + ' phút</span>' + (r.best != null ? '<br><span class="pill ' + (r.pass ? 'ok' : 'bad') + '">Cao nhất ' + r.best + '%</span>' : '') + '</button>';
       if (!r.pass) open = false;
     });
@@ -257,37 +277,47 @@ function okText(user, alts) {
 }
 function finishEx(auto) {
   if (!EX || EX.done) return; EX.done = true; stopEx();
-  var e = EX.e, ok = 0, tot = 0, rows = [];
+  var e = EX.e, ok = 0, tot = 0, rows = [], LEN = lenient(EX.sk, EX.G.d), NEED = needOf(EX.sk, EX.G.d);
   e.it.forEach(function (it, i) {
     var k = akind(it[1]), u = EX.ans[i] || '', good;
     if (k === 'X') good = okText(u, it[1]); else good = String(u).toLowerCase() === String(it[1][0]).toLowerCase() || it[1].some(function (a) { return String(a).toLowerCase() === String(u).toLowerCase(); });
+    var near = false, sb = null;
+    if (k === 'X' && LEN) { sb = simBest(u, it[1]); if (!good && sb.r >= 0.5) { good = true; near = true; } }
     tot++; if (good) ok++;
-    rows.push({ lb: /^\d+$/.test(it[0]) ? 'Câu ' + it[0] : it[0], u: u, a: it[1].join(' / '), ok: good, ex: it[2] || '' });
+    rows.push({ lb: /^\d+$/.test(it[0]) ? 'Câu ' + it[0] : it[0], u: u, a: it[1].join(' / '), ok: good, near: near, kb: sb ? sb.k : it[1][0], ex: it[2] || '' });
   });
   (e.gr || []).forEach(function (g, i) {
     var u = EX.grp[i] || [], c = u.filter(function (x) { return g[1].indexOf(x) > -1; }).length; ok += c; tot += g[1].length;
     rows.push({ lb: 'Câu ' + g[0], u: u.join(', '), a: g[1].join(', '), ok: c === g[1].length, part: c + '/' + g[1].length, ex: g[2] || '' });
   });
-  var pct = tot ? Math.round(ok / tot * 100) : 0, pass = pct >= PASS, secs = Math.round((Date.now() - EX.t0) / 1000);
+  var pct = tot ? Math.round(ok / tot * 100) : 0, pass = pct >= NEED, secs = Math.round((Date.now() - EX.t0) / 1000);
   var r = S.data.ex[EX.key] || {}; r.tries = (r.tries || 0) + 1; r.best = Math.max(r.best || 0, pct); r.last = pct; if (pass) r.pass = true; r.at = today(); S.data.ex[EX.key] = r;
   var d = day(); d.ex = (d.ex || 0) + 1; if (pass) d.pass = (d.pass || 0) + 1; S.save();
   var title = (EX.sk === 'L' ? 'Nghe' : 'Đọc') + ' Dạng ' + EX.G.d + ' (' + EX.G.name + ') – Exercise ' + e.n;
-  if (window.KT) KT.ev(EX.sk === 'L' ? 'listen' : 'read', title, pct, { ok: ok, n: tot, pass: pass, mins: Math.round(secs / 6) / 10, viol: EX.viol, auto: !!auto, answers: rows.map(function (x) { return (x.ok ? '✓ ' : '✗ ') + x.lb + ': HS ' + (x.u || '(bỏ trống)') + (x.ok ? '' : ' · Đúng ' + x.a); }) });
+  if (window.KT) KT.ev(EX.sk === 'L' ? 'listen' : 'read', title, pct, { ok: ok, n: tot, pass: pass, mins: Math.round(secs / 6) / 10, viol: EX.viol, auto: !!auto, answers: rows.map(function (x) { return (x.near ? '≈ ' : x.ok ? '✓ ' : '✗ ') + x.lb + ': HS ' + (x.u || '(bỏ trống)') + (x.ok ? '' : ' · Đúng ' + x.a); }) });
   var st = student || {};
   var txt = '📘 ENGLISH 1C – ' + title + '\n👤 ' + (st.name || '') + ' · ' + (st.stt ? 'STT ' + st.stt + ' · ' : '') + 'Lớp ' + (st.cls || '') + ' · ' + (st.school || '') + '\n🕒 ' + nowStr() + ' · làm ' + mmss(secs) + ' phút' + (EX.viol ? ' · ⚠️ rời trang ' + EX.viol + ' lần' : '') + (auto ? ' · hết giờ tự nộp' : '') +
-    '\n🎯 Kết quả: ' + ok + '/' + tot + ' câu = ' + pct + '% → ' + (pass ? '✅ ĐẠT (lần làm thứ ' + r.tries + ')' : '❌ CHƯA ĐẠT 70% (lần làm thứ ' + r.tries + ')') +
-    (pass ? '\n\n' + rows.map(function (x) { return (x.ok ? '✓ ' : '✗ ') + x.lb + ': ' + (x.u || '(bỏ trống)') + (x.ok ? '' : ' → đáp án: ' + x.a); }).join('\n') : '\n\nBài làm của em:\n' + rows.map(function (x) { return x.lb + ': ' + (x.u || '(bỏ trống)'); }).join('\n'));
+    '\n🎯 Kết quả: ' + ok + '/' + tot + ' câu = ' + pct + '% → ' + (pass ? '✅ ĐẠT (lần làm thứ ' + r.tries + ')' : '❌ CHƯA ĐẠT ' + NEED + '% (lần làm thứ ' + r.tries + ')') +
+    (pass ? '\n\n' + rows.map(function (x) { return (x.near ? '≈ ' : x.ok ? '✓ ' : '✗ ') + x.lb + ': ' + (x.u || '(bỏ trống)') + (x.near ? ' (gần đúng → ' + x.kb + ')' : x.ok ? '' : ' → đáp án: ' + x.a); }).join('\n') : '\n\nBài làm của em:\n' + rows.map(function (x) { return x.lb + ': ' + (x.u || '(bỏ trống)'); }).join('\n'));
   var nxt = null; EX.G.ex.forEach(function (x, i) { if (x === e) nxt = EX.G.ex[i + 1] || null; });
-  var h = '<div class="card center"><div class="muted small">' + esc(title) + '</div><div class="score" style="color:' + (pass ? 'var(--ok)' : 'var(--bad)') + '">' + pct + '<small>%</small></div><h2>' + (pass ? '🎉 Đạt! Đã mở bài tiếp theo' : '📚 Chưa đạt 70% – làm lại nhé!') + '</h2><p>' + ok + '/' + tot + ' câu đúng · ' + mmss(secs) + ' phút' + (EX.viol ? ' · <b style="color:var(--bad)">⚠️ rời trang ' + EX.viol + ' lần</b>' : '') + '</p>' +
-    (pass ? '' : '<p class="small muted">Khi chưa đạt từ 70%, em chưa được xem đáp án' + (EX.sk === 'L' ? ' và lời thoại' : ' và lời giải') + '. Hãy làm lại bài này' + (EX.sk === 'L' ? ' (nghe lại từ đầu)' : '') + '.</p>') +
+  var h = '<div class="card center"><div class="muted small">' + esc(title) + '</div><div class="score" style="color:' + (pass ? 'var(--ok)' : 'var(--bad)') + '">' + pct + '<small>%</small></div><h2>' + (pass ? '🎉 Đạt! Đã mở bài tiếp theo' : '📚 Chưa đạt ' + NEED + '% – làm lại nhé!') + '</h2><p>' + ok + '/' + tot + ' câu đúng' + (LEN && rows.some(function (x) { return x.near; }) ? ' (có ' + rows.filter(function (x) { return x.near; }).length + ' câu gần đúng ≥ 50% được tính đúng)' : '') + ' · ' + mmss(secs) + ' phút' + (EX.viol ? ' · <b style="color:var(--bad)">⚠️ rời trang ' + EX.viol + ' lần</b>' : '') + '</p>' +
+    (pass ? '' : '<p class="small muted">Khi chưa đạt từ ' + NEED + '%, em chưa được xem đáp án' + (EX.sk === 'L' ? ' và lời thoại' : ' và lời giải') + '. Hãy làm lại bài này' + (EX.sk === 'L' ? ' (nghe lại từ đầu)' : '') + '.</p>') +
     '<div class="row" style="justify-content:center"><button class="btn pri" id="cp">📋 Sao chép kết quả gửi Zalo</button>' + (pass ? (nxt ? '<button class="btn ok" id="nx">➡️ Exercise ' + nxt.n + '</button>' : '') : '<button class="btn ok" id="again">🔁 Làm lại</button>') + '<button class="btn ghost" id="list">📋 Danh sách bài</button></div></div>';
+  if (LEN) {
+    h += '<div class="card"><h2>🔎 Kết quả từng câu – chỗ em viết sai</h2><p class="small muted"><span class="dw">đỏ gạch</span> = chữ em viết sai / thừa · <span class="dm">vàng</span> = chữ em viết thiếu / sai trong đáp án. ≈ Gần đúng (đúng từ 50%) vẫn được tính điểm – nhớ sửa lại chính tả nhé!' + (pass ? '' : ' Câu sai hẳn (✗) sẽ hiện đáp án khi em đạt ' + NEED + '%.') + '</p>' + rows.map(function (x) {
+      var cls = x.near ? 'near' : x.ok ? 'ok' : 'bad';
+      return '<div class="rv ' + cls + '"><b>' + esc(x.lb) + '</b> ' + (x.near ? '≈ Gần đúng (tính đúng)' : x.ok ? '✓ Đúng' : '✗ Sai') +
+        (x.near || (!x.ok && pass) ? diffHtml(x.u, x.kb) : x.ok ? ' – <b>' + esc(x.u) + '</b>' : ' – em viết: <b>' + esc(x.u || '(bỏ trống)') + '</b>') +
+        (pass && x.ex ? '<div class="ex">' + esc(x.ex) + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
   if (pass) {
-    h += '<div class="card"><h2>🔎 Đáp án</h2>' + rows.map(function (x) { return '<div class="rv ' + (x.ok ? 'ok' : 'bad') + '"><b>' + esc(x.lb) + '</b> – em: <b>' + esc(x.u || '(bỏ trống)') + '</b> ' + (x.ok ? '✓' : '✗ · Đáp án: <b>' + esc(x.a) + '</b>') + (x.ex ? '<div class="ex">' + esc(x.ex) + '</div>' : '') + '</div>'; }).join('') + '</div>';
+    if (!LEN) h += '<div class="card"><h2>🔎 Đáp án</h2>' + rows.map(function (x) { return '<div class="rv ' + (x.ok ? 'ok' : 'bad') + '"><b>' + esc(x.lb) + '</b> – em: <b>' + esc(x.u || '(bỏ trống)') + '</b> ' + (x.ok ? '✓' : '✗ · Đáp án: <b>' + esc(x.a) + '</b>') + (x.ex ? '<div class="ex">' + esc(x.ex) + '</div>' : '') + '</div>'; }).join('') + '</div>';
     if (EX.sk === 'L' && e.tr) h += '<div class="card"><h2>📝 Lời thoại (Transcript)</h2><div class="tr">' + esc(e.tr) + '</div><div class="row" style="margin-top:8px"><button class="btn ghost" id="rel">🔊 Nghe lại để đối chiếu</button></div></div>';
     h += '<div class="card pages"><h3 style="margin-top:0">Đề bài</h3>' + e.img.map(function (f) { return '<img src="img/' + f + '">'; }).join('') + '</div>';
   }
   app.innerHTML = h;
-  if (window.KEN_PASS) { var pl = KEN_PASS.mount({ app: 'english1c', key: title, title: title, pct: pct, st: student }); if (pl) txt += '\n' + pl; } window.scrollTo(0, 0);
+  if (window.KEN_PASS) { var pl = KEN_PASS.mount({ app: 'english1c', key: title, title: title, pct: pct, st: student, need: NEED }); if (pl) txt += '\n' + pl; } window.scrollTo(0, 0);
   var sk = EX.sk, G = EX.G; EX = null;
   $('#cp').onclick = function () { copyText(txt, 'Đã sao chép! Mở Zalo, giữ ngón tay vào ô chat → Dán để gửi giáo viên.'); };
   if ($('#nx')) $('#nx').onclick = function () { startEx(sk, G, nxt); };
@@ -507,7 +537,7 @@ window.KEN_GUARD = {
 };
 </script>
 <script src="shared/ken-guard.js"></script>
-<script src="shared/ken-pass.js?v=1"></script>
+<script src="shared/ken-pass.js?v=2"></script>
 <script>window.KEN_ACCT = { app: 'english1c', student: 'ke1_student', keys: ['ke1_'], skip: [] };</script>
 <script src="shared/ken-account.js"></script>
 </body>
