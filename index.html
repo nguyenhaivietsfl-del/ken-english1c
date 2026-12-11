@@ -219,7 +219,7 @@ function startEx(sk, G, e) {
   EX = { sk: sk, G: G, e: e, key: exKey(sk, G.d, e.n), ans: {}, grp: {}, LET: LET, ROM: ROM, TF: yn ? ['YES', 'NO', 'NOT GIVEN'] : ['TRUE', 'FALSE', 'NOT GIVEN'], left: exTime(sk, e), t0: Date.now(), plays: 0, viol: 0, done: false };
   var title = (sk === 'L' ? '🎧 Nghe' : '📖 Đọc') + ' · Dạng ' + G.d + ' · Exercise ' + e.n;
   var h = '<div class="topbar"><div class="t"><b>' + esc(title) + '</b><br>' + esc(G.name) + ' · ' + nQ(e) + ' câu</div><div class="tm" id="tm">' + (TEACH ? '👩‍🏫 Giảng dạy' : mmss(EX.left)) + '</div></div>';
-  if (sk === 'L' && TEACH) h += '<div class="card"><audio id="tAud" controls preload="auto" style="width:100%" src="audio/' + e.au + '.mp3"></audio><p class="small muted" style="margin:6px 0 0">Chế độ giảng dạy: nghe không giới hạn, tua tự do.</p></div>';
+  if (sk === 'L' && TEACH) h += '<div class="card" style="position:sticky;top:66px;z-index:20;padding:8px 12px;box-shadow:0 4px 12px rgba(0,0,0,.12)"><audio id="tAud" controls preload="auto" style="width:100%" src="audio/' + e.au + '.mp3"></audio><p class="small muted" style="margin:6px 0 0">⏸ dừng chữa bài · ▶ nghe tiếp · kéo thanh để tua lại</p></div>';
   else if (sk === 'L') h += '<div class="card"><div class="aud"><button class="btn pri" id="play">▶ Nghe</button><div class="pg"><i id="apg"></i></div><span class="small" id="acnt">Còn 2 lượt</span></div><p class="small muted" style="margin:6px 0 0">Đọc trước câu hỏi rồi bấm Nghe. Bài nghe không tua được; mỗi lượt phải nghe hết.</p></div>';
   var XH = window.EXH && EXH[sk + G.d + '-' + e.n], INL = XH && XH.h, idx = {};
   e.it.forEach(function (it, i) { idx[String(it[0])] = i; });
@@ -351,7 +351,7 @@ function finishEx(auto) {
   }
   if (SHOW) {
     if (!LEN) h += '<div class="card"><h2>🔎 Đáp án</h2>' + rows.map(function (x) { return '<div class="rv ' + (x.ok ? 'ok' : 'bad') + '"><b>' + esc(x.lb) + '</b> – em: <b>' + esc(x.u || '(bỏ trống)') + '</b> ' + (x.ok ? '✓' : '✗ · Đáp án: <b>' + esc(x.a) + '</b>') + (x.ex ? '<div class="ex">' + esc(x.ex) + '</div>' : '') + '</div>'; }).join('') + '</div>';
-    if (EX.sk === 'L' && e.tr) h += '<div class="card"><h2>📝 Lời thoại (Transcript)</h2><div class="tr">' + esc(e.tr) + '</div><div class="row" style="margin-top:8px"><button class="btn ghost" id="rel">🔊 Nghe lại để đối chiếu</button></div></div>';
+    if (EX.sk === 'L' && e.tr) h += '<div class="card"><h2>📝 Lời thoại (Transcript)</h2><div class="tr">' + esc(e.tr) + '</div>' + (TEACH ? '<audio controls preload="auto" style="width:100%;margin-top:8px;position:sticky;bottom:8px" src="audio/' + e.au + '.mp3"></audio>' : '<div class="row" style="margin-top:8px"><button class="btn ghost" id="rel">🔊 Nghe lại để đối chiếu</button></div>') + '</div>';
     h += '<div class="card pages"><h3 style="margin-top:0">Đề bài</h3>' + e.img.map(function (f) { return '<img src="img/' + f + '">'; }).join('') + '</div>';
   }
   app.innerHTML = h;
