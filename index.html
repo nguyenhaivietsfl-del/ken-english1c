@@ -20,7 +20,7 @@ h1{font-size:22px;margin:0 0 6px}h2{font-size:19px;margin:0 0 8px}h3{font-size:1
 .btn.pri{background:linear-gradient(90deg,#1d4ed8,#7c3aed);color:#fff}.btn.ok{background:var(--ok);color:#fff}.btn.ghost{background:#fff;border:1.5px solid #c7d2fe}
 .btn:disabled{opacity:.45;cursor:not-allowed}.btn.big{width:100%;padding:14px;font-size:16px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}
 .tab{border:0;border-radius:14px;padding:12px 6px;background:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 2px 8px rgba(30,41,99,.07);font-family:inherit;color:#334155}
 .tab .i{display:block;font-size:24px}.tab.on{background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
@@ -97,10 +97,12 @@ textarea.wt{width:100%;margin-top:8px;border:1.5px solid #c7d2fe;border-radius:1
 .wth{font-size:15px;overflow-x:auto}.wth table{border-collapse:collapse;margin:8px 0;width:100%;font-size:14px}.wth td,.wth th{border:1px solid #d1d5db;padding:5px 7px;vertical-align:top}.wth p{margin:5px 0}.wth img{max-width:100%;height:auto}
 .zoom.wz{overflow:auto;align-items:flex-start;padding:50px 8px 20px}.zoom.wz .card{max-width:860px;margin:0 auto;color:#111}
 body.bigtxt .wq .wp{font-size:24px}body.bigtxt .wk,body.bigtxt textarea.wt{font-size:22px}body.bigtxt .wi{font-size:20px}
+.tabs{grid-template-columns:repeat(6,1fr)}@media(max-width:640px){.tabs{grid-template-columns:repeat(3,1fr)}}
+b.bp{background:#fef08a;padding:0 3px;border-radius:4px}.ew{padding:6px 0;border-bottom:1px dashed #e5e7eb}.more{margin-top:8px;font-size:13.5px;background:#f0fdf4;border-radius:10px;padding:8px 10px;text-align:left}
 </style>
 </head>
 <body>
-<header><div class="lg" id="logo">📘 ENGLISH 1C · IELTS GĐ 1<small>Nghe · Đọc · Viết · Từ vựng (Band 0 – 5.0)</small></div><div class="who" id="who"></div></header>
+<header><div class="lg" id="logo">📘 ENGLISH 1C · IELTS GĐ 1<small>Nghe · Đọc · Viết · Từ vựng · Essential Topics</small></div><div class="who" id="who"></div></header>
 <main id="app"></main>
 <footer>Created by Nguyen Hai Viet – Lecturer at School of Foreign Languages, Thai Nguyen University<br>Bài tập: bộ sách IELTS cho người mới bắt đầu (IELTS Thanh Loan) – dùng nội bộ KEN Classes.</footer>
 <script src="shared/ken-config.js?v=20261205"></script>
@@ -176,11 +178,11 @@ function renderLogin() {
 /* ===================== DỮ LIỆU ===================== */
 var DATA = {};
 function need(key) {
-  var src = { L: 'data/listening.js', R: 'data/reading.js', S: 'data/vocab-speaking.js', W: 'data/vocab-writing.js', V: 'data/writing.js', WT: 'data/wtheory.js' }[key];
-  var gv = { L: 'LIS', R: 'REA', S: 'VSP', W: 'VWR', V: 'WRI', WT: 'WTH' }[key];
+  var src = { L: 'data/listening.js', R: 'data/reading.js', S: 'data/vocab-speaking.js', W: 'data/vocab-writing.js', V: 'data/writing.js', WT: 'data/wtheory.js', E: 'data/essential.js' }[key];
+  var gv = { L: 'LIS', R: 'REA', S: 'VSP', W: 'VWR', V: 'WRI', WT: 'WTH', E: 'ESS' }[key];
   if (window[gv]) return Promise.resolve(window[gv]);
-  var extra = (key === 'L' || key === 'R') && !window.EXH ? loadScript('data/exhtml.js?v=20261212').catch(function () {}) : Promise.resolve();
-  return Promise.all([loadScript(src + '?v=20261212'), extra]).then(function () { return window[gv]; });
+  var extra = (key === 'L' || key === 'R') && !window.EXH ? loadScript('data/exhtml.js?v=20261212b').catch(function () {}) : Promise.resolve();
+  return Promise.all([loadScript(src + '?v=20261212b'), extra]).then(function () { return window[gv]; });
 }
 
 /* ===================== TRANG CHÍNH ===================== */
@@ -188,11 +190,11 @@ function renderHome() {
   if (!student || !student.email) return renderLogin();
   if (!S) loadState();
   stopEx(); VS = null; WX = null;
-  var T = [['L', '🎧', 'Nghe'], ['R', '📖', 'Đọc'], ['V', '✍️', 'Viết câu'], ['S', '🗣️', 'Từ vựng Nói'], ['W', '📝', 'Từ vựng Viết']];
+  var T = [['L', '🎧', 'Nghe'], ['R', '📖', 'Đọc'], ['V', '✍️', 'Viết câu'], ['S', '🗣️', 'Từ vựng Nói'], ['W', '📝', 'Từ vựng Viết'], ['E', '📚', 'Essential Topics']];
   app.innerHTML = '<div class="tabs">' + T.map(function (t) { return '<button class="tab' + (view.tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '"><span class="i">' + t[1] + '</span>' + t[2] + '</button>'; }).join('') + '</div><div id="tb"><div class="card center muted">Đang tải…</div></div>';
   $$('.tab').forEach(function (b) { b.onclick = function () { view.tab = b.dataset.t; view.d = null; view.topic = null; view.wl = null; view.th = false; renderHome(); }; });
   need(view.tab).then(function (D) {
-    if (view.tab === 'L' || view.tab === 'R') renderSkill(view.tab, D); else if (view.tab === 'V') renderWrite(D); else renderVocab(view.tab, D);
+    if (view.tab === 'L' || view.tab === 'R') renderSkill(view.tab, D); else if (view.tab === 'V') renderWrite(D); else if (view.tab === 'E') renderEss(D); else renderVocab(view.tab, D);
   }, function () { $('#tb').innerHTML = '<div class="card">Không tải được dữ liệu – kiểm tra mạng rồi tải lại trang.</div>'; });
 }
 function exKey(sk, d, n) { return sk + d + '-' + n; }
@@ -516,7 +518,7 @@ function vStep() {
     var ids = (V.dd.ideas || []).filter(function (x) { return findIn(x[0], w.w) > -1; }).slice(0, 1);
     app.innerHTML = vHead() + '<div class="card"><div class="prog"><i style="width:' + ((i + 1) / V.dd.w.length * 100) + '%"></i></div><div class="fc"><div class="w">' + esc(w.w) + ' <button class="spk" id="say">🔊</button></div>' + (w.ipa ? '<div class="ipa">' + esc(w.ipa) + '</div>' : '') + (w.pos ? '<div class="small muted">(' + esc(w.pos) + ')</div>' : '') +
       '<div class="vi">' + esc(w.vi) + '</div>' + (w.en ? '<div class="en">🇬🇧 ' + esc(w.en) + '</div>' : '') +
-      (ids.length ? '<div class="exs">💡 <b>Ý tưởng:</b> ' + esc(ids[0][0]) + '<br><i>' + esc(ids[0][1]) + '</i></div>' : (w.ex ? '<div class="exs">💡 ' + esc(w.ex) + '</div>' : '')) + '</div>' +
+      (ids.length ? '<div class="exs">💡 <b>Ý tưởng:</b> ' + esc(ids[0][0]) + '<br><i>' + esc(ids[0][1]) + '</i></div>' : (w.ex ? '<div class="exs">💡 ' + esc(w.ex) + '</div>' : '')) + (w.more ? '<div class="more">➕ <b>Từ vựng học thêm:</b> ' + esc(w.more) + '</div>' : '') + '</div>' +
       '<div class="row" style="margin-top:12px;justify-content:space-between"><span class="small muted">Thẻ ' + (i + 1) + '/' + V.dd.w.length + '</span><div class="row">' + (i ? '<button class="btn ghost" id="pv">‹ Trước</button>' : '') + '<button class="btn pri" id="nx">' + (i + 1 < V.dd.w.length ? 'Tiếp ›' : 'Bắt đầu luyện tập ›') + '</button></div></div></div>';
     vBind(); $('#say').onclick = function () { speak(headWord(w.w)); }; speak(headWord(w.w));
     if ($('#pv')) $('#pv').onclick = function () { V.qi--; vStep(); };
@@ -570,7 +572,7 @@ function vEnd() {
   var r = S.data.voc[key] || {}; r.tries = (r.tries || 0) + 1; r.best = Math.max(r.best || 0, pct); if (pass) r.pass = true; r.at = today(); S.data.voc[key] = r;
   var d = day(); d.voc = (d.voc || 0) + 1; S.save();
   var seen = {}, wl = V.wrong.filter(function (w) { if (seen[w.w]) return false; seen[w.w] = 1; return true; });
-  var title = (V.k === 'S' ? 'Từ vựng Nói' : 'Từ vựng Viết') + ' – ' + V.T.t + ' – Ngày ' + (V.di + 1);
+  var title = (V.k === 'E' ? 'Essential Vocab' : V.k === 'S' ? 'Từ vựng Nói' : 'Từ vựng Viết') + ' – ' + V.T.t + ' – Ngày ' + (V.di + 1);
   if (window.KT) KT.ev('vocab', title, pct, { ok: V.ok, n: V.tot, pass: pass, viol: V.viol, wrong: wl.map(function (w) { return w.w; }).slice(0, 30) });
   var st = student || {};
   var txt = '📘 ENGLISH 1C – ' + title + ' (' + V.dd.t + ')\n👤 ' + (st.name || '') + ' · ' + (st.stt ? 'STT ' + st.stt + ' · ' : '') + 'Lớp ' + (st.cls || '') + ' · ' + (st.school || '') + '\n🕒 ' + nowStr() + ' · ' + mmss((Date.now() - V.t0) / 1000) + ' phút' + (V.viol ? ' · ⚠️ rời trang ' + V.viol + ' lần' : '') +
@@ -680,17 +682,18 @@ function startW(D, G, di) {
   stopEx();
   var d = G.days[di];
   WX = { D: D, G: G, di: di, d: d, key: wKey(G.L, di), ans: {}, t0: Date.now(), viol: 0, done: false };
-  var h = '<div class="topbar"><div class="t"><b>✍️ Lesson ' + G.L + ' · Ngày ' + (di + 1) + '</b><br>' + esc(G.t) + ' · ' + d.it.length + ' câu</div><div class="tm" id="tm">' + (TEACH ? '👩‍🏫 Giảng dạy' : '0:00') + '</div></div>';
+  var h = '<div class="topbar"><div class="t"><b>' + (G.back ? '📚 Essential Vocab · Luyện tập ' + (di + 1) : '✍️ Lesson ' + G.L + ' · Ngày ' + (di + 1)) + '</b><br>' + esc(G.t) + ' · ' + d.it.length + ' câu</div><div class="tm" id="tm">' + (TEACH ? '👩‍🏫 Giảng dạy' : '0:00') + '</div></div>';
   h += '<div class="card hlz"><div class="wi">' + wIns(d) + (d.sub ? '<div class="small">' + esc(d.sub) + '</div>' : '') + '</div>' + (d.ctx ? '<div class="wctx">' + esc(d.ctx) + '</div>' : '') +
-    '<p class="small muted" style="margin:6px 0 0">💡 Viết <b>cả câu hoàn chỉnh</b>' + (d.it[0].k === 'c' ? '' : ', nhớ viết hoa đầu câu và dấu chấm cuối câu') + '. Mỗi câu đúng khoảng ' + Math.round(WITEM * 100) + '% là được tính đúng. <button class="lnk" id="tl">📘 Xem lại lý thuyết</button></p>' +
+    '<p class="small muted" style="margin:6px 0 0">💡 ' + (d.it[0].ph ? 'Chỉ gõ <b>cụm từ tiếng Anh</b> thay cho phần tô vàng' : 'Viết <b>cả câu hoàn chỉnh</b>' + (d.it[0].k === 'c' ? '' : ', nhớ viết hoa đầu câu và dấu chấm cuối câu')) + '. Mỗi câu đúng khoảng ' + Math.round(WITEM * 100) + '% là được tính đúng. <button class="lnk" id="tl">' + (G.ref ? '📋 Xem lại 20 từ của Unit' : '📘 Xem lại lý thuyết') + '</button></p>' +
     (TEACH ? '<div class="row" style="margin-top:8px"><button class="btn" id="allk">👁 Hiện tất cả câu mẫu</button><button class="btn" id="big">🔍 Chữ to</button></div>' : '') + '</div>';
   d.it.forEach(function (it, i) {
     var n = d.s + i;
-    h += '<div class="card wq" data-i="' + i + '"><div class="wp hlz"><span class="qnum">' + n + '</span> ' + esc(it.p) + '</div>';
+    var pe = esc(it.p); if (it.b) { var bb = esc(it.b), bi = pe.indexOf(bb); if (bi > -1) pe = pe.slice(0, bi) + '<b class="bp">' + bb + '</b>' + pe.slice(bi + bb.length); }
+    h += '<div class="card wq" data-i="' + i + '"><div class="wp hlz"><span class="qnum">' + n + '</span> ' + pe + '</div>';
     if (it.h && it.h.length) h += '<div class="wh">💡 ' + it.h.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
     if (it.ex) h += '<div class="wex">Ví dụ: <i>' + esc(it.ex) + '</i></div>';
     if (it.k === 'c') h += '<div class="ch wc" data-i="' + i + '">' + it.o.map(function (o) { return '<button data-v="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
-    else h += '<textarea class="wt" data-i="' + i + '" rows="2" autocapitalize="sentences" spellcheck="false" placeholder="' + (it.k === 'e' ? 'Sửa lỗi trong câu (nếu có)…' : it.k === 'p' ? 'Thêm dấu câu vào câu…' : 'Viết câu tiếng Anh của em…') + '">' + (it.k === 'e' || it.k === 'p' ? esc(it.p) : '') + '</textarea>';
+    else h += '<textarea class="wt" data-i="' + i + '" rows="2" autocapitalize="sentences" spellcheck="false" placeholder="' + (it.k === 'e' ? 'Sửa lỗi trong câu (nếu có)…' : it.k === 'p' ? 'Thêm dấu câu vào câu…' : it.ph ? 'Gõ cụm từ tiếng Anh…' : 'Viết câu tiếng Anh của em…') + '">' + (it.k === 'e' || it.k === 'p' ? esc(it.p) : '') + '</textarea>';
     if (TEACH) h += '<div class="wk" hidden>✅ ' + it.a.map(esc).join('<br>✅ ') + '</div><button class="lnk sk">👁 Câu mẫu</button>';
     h += '</div>';
   });
@@ -702,7 +705,7 @@ function startW(D, G, di) {
   $$('.sk').forEach(function (b) { b.onclick = function () { var k = b.previousElementSibling; k.hidden = !k.hidden; }; });
   if ($('#allk')) $('#allk').onclick = function () { var show = $$('.wk').some(function (k) { return k.hidden; }); $$('.wk').forEach(function (k) { k.hidden = !show; }); };
   if ($('#big')) $('#big').onclick = function () { document.body.classList.toggle('bigtxt'); };
-  $('#tl').onclick = function () { need('WT').then(function () { var z = document.createElement('div'); z.className = 'zoom wz'; z.innerHTML = '<button class="x">✕ Đóng</button><div class="card wth">' + (window.WTH[G.L] || '') + '</div>'; document.body.appendChild(z); z.querySelector('.x').onclick = function () { z.remove(); }; }); };
+  $('#tl').onclick = function () { if (G.ref) { var z0 = document.createElement('div'); z0.className = 'zoom wz'; z0.innerHTML = '<button class="x">✕ Đóng</button><div class="card wth">' + essRef(G.ref) + '</div>'; document.body.appendChild(z0); z0.querySelector('.x').onclick = function () { z0.remove(); }; return; } need('WT').then(function () { var z = document.createElement('div'); z.className = 'zoom wz'; z.innerHTML = '<button class="x">✕ Đóng</button><div class="card wth">' + (window.WTH[G.L] || '') + '</div>'; document.body.appendChild(z); z.querySelector('.x').onclick = function () { z.remove(); }; }); };
   $('#wsub').onclick = function () {
     var blank = d.it.filter(function (it, i) { var v = String(WX.ans[i] || '').trim(); return !v || ((it.k === 'e' || it.k === 'p') && false); }).length;
     if (blank && !TEACH && !confirm('Còn ' + blank + ' câu chưa làm. Vẫn nộp bài?')) return;
@@ -720,7 +723,7 @@ function finishW() {
   var pct = Math.round(ok / d.it.length * 100), pass = pct >= WPASS, secs = Math.round((Date.now() - W.t0) / 1000);
   var r = S.data.ex[W.key] || {}; r.tries = (r.tries || 0) + 1; r.best = Math.max(r.best || 0, pct); r.last = pct; if (pass) r.pass = true; r.at = today(); S.data.ex[W.key] = r;
   var dd = day(); dd.wr = (dd.wr || 0) + 1; if (pass) dd.wpass = (dd.wpass || 0) + 1; S.save();
-  var title = wTitle(W.G, W.di);
+  var title = W.G.back ? 'Essential Vocab – ' + W.G.t + ' – Luyện tập ' + (W.di + 1) + ' (' + d.ins.split('.')[0] + ', ' + d.r + ')' : wTitle(W.G, W.di);
   if (window.KT) KT.ev('write', title, pct, { ok: ok, n: d.it.length, pass: pass, mins: Math.round(secs / 6) / 10, viol: W.viol, answers: rows.map(function (x) { return (x.ok ? '✓ ' : '✗ ') + 'Câu ' + x.n + ' (' + x.r + '%): ' + (x.u || '(bỏ trống)'); }) });
   var st = student || {}, SHOW = pass || TEACH;
   var txt = '📘 ENGLISH 1C – ' + title + '\n👤 ' + (st.name || '') + ' · ' + (st.stt ? 'STT ' + st.stt + ' · ' : '') + 'Lớp ' + (st.cls || '') + ' · ' + (st.school || '') + '\n🕒 ' + nowStr() + ' · làm ' + mmss(secs) + ' phút' + (W.viol ? ' · ⚠️ ' + W.viol + ' lần rời trang' : '') +
@@ -742,8 +745,42 @@ function finishW() {
   if ($('#cp')) $('#cp').onclick = function () { copyText(txt, 'Đã sao chép! Mở Zalo, giữ ngón tay vào ô chat → Dán để gửi giáo viên.'); };
   $('#again').onclick = function () { startW(D, G, di); };
   if ($('#nx')) $('#nx').onclick = function () { startW(D, G, nxt); };
-  $('#list').onclick = function () { view.tab = 'V'; view.wl = G.L; view.th = false; renderHome(); };
+  $('#list').onclick = function () { if (G.back) { view.tab = G.back.tab; view.topic = G.back.topic; } else { view.tab = 'V'; view.wl = G.L; view.th = false; } renderHome(); };
   if (window.KT) KT.sync(600);
+}
+
+/* ===================== ESSENTIAL TOPICS FOR IELTS VOCABULARY ===================== */
+/* ESS = [{n, t, days:[2 ngày học từ – dùng chung bộ học từ vựng], pr:[4 ngày luyện – dùng chung bộ Viết]}] */
+function essG(U, ti) { return { L: 'E' + U.n, t: U.t, days: U.pr, back: { tab: 'E', topic: ti }, ref: U }; }
+function essRef(U) { return '<h2>📚 ' + esc(U.t) + ' – Key vocabulary</h2>' + U.days.map(function (d) { return d.w.map(function (w) { return '<div class="ew"><b>' + esc(w.w) + '</b>: ' + esc(w.vi) + (w.ex ? '<div class="small">► <i>' + esc(w.ex) + '</i></div>' : '') + '</div>'; }).join(''); }).join(''); }
+function renderEss(D) {
+  var tb = $('#tb');
+  if (view.topic != null) {
+    var ti = view.topic, U = D[ti], G = essG(U, ti), open = true, i = 0;
+    var h = '<div class="card"><button class="btn ghost" id="bk">← Các Unit</button><h2 style="margin-top:10px">📚 ' + esc(U.t) + '</h2><p class="muted small">6 ngày: 2 ngày học 20 từ / cụm từ trọng tâm (thẻ từ, nghe, chọn, điền, gõ – đạt từ ' + PASS + '%) rồi 4 ngày luyện tập theo sách (Bài 1, Bài 2, Bài 3) – mỗi câu đúng khoảng ' + Math.round(WITEM * 100) + '% là tính đúng, đạt từ ' + WPASS + '%. Làm xong ngày trước mới mở ngày sau.</p><div class="row"><button class="btn" id="ref">📋 Xem bảng 20 từ của Unit</button></div><div class="exl" style="margin-top:10px">';
+    U.days.forEach(function (d, di) {
+      var r = S.data.voc[vKey('E', ti, di)] || {}, lock = !open && !TEACH;
+      h += '<button class="exb ' + (r.pass ? 'pass' : lock ? 'lock' : 'cur') + '" data-v="' + di + '"' + (lock ? ' disabled' : '') + '><b>' + (lock ? '🔒 ' : r.pass ? '✅ ' : '▶️ ') + 'Ngày ' + (++i) + ' · Học từ</b><span class="small muted">' + esc(d.t) + '</span>' + (r.best != null ? '<br><span class="pill ' + (r.pass ? 'ok' : 'bad') + '">Cao nhất ' + r.best + '%</span>' : '') + '</button>';
+      if (!r.pass) open = false;
+    });
+    U.pr.forEach(function (d, pi) {
+      var r = rec(wKey(G.L, pi)), lock = !open && !TEACH;
+      h += '<button class="exb ' + (r.pass ? 'pass' : lock ? 'lock' : 'cur') + '" data-p="' + pi + '"' + (lock ? ' disabled' : '') + '><b>' + (lock ? '🔒 ' : r.pass ? '✅ ' : '▶️ ') + 'Ngày ' + (++i) + ' · Luyện tập</b><span class="small muted">' + esc(d.ins.split('(')[0].slice(0, 60)) + ' · ' + esc(d.r) + '</span>' + (r.best != null ? '<br><span class="pill ' + (r.pass ? 'ok' : 'bad') + '">Cao nhất ' + r.best + '%</span>' : '') + '</button>';
+      if (!r.pass) open = false;
+    });
+    tb.innerHTML = h + '</div></div>';
+    $('#bk').onclick = function () { view.topic = null; renderHome(); };
+    $('#ref').onclick = function () { var z = document.createElement('div'); z.className = 'zoom wz'; z.innerHTML = '<button class="x">✕ Đóng</button><div class="card wth">' + essRef(U) + '</div>'; document.body.appendChild(z); z.querySelector('.x').onclick = function () { z.remove(); }; };
+    $$('.exb', tb).forEach(function (b) { b.onclick = function () { if (b.disabled) return; if (b.dataset.v != null) startVoc('E', D, ti, +b.dataset.v); else startW(D, G, +b.dataset.p); }; });
+    return;
+  }
+  var h = '<div class="card"><h2>📚 Essential Topics for IELTS Vocabulary</h2><p class="muted small">15 chủ đề quen thuộc của IELTS Writing &amp; Speaking. Mỗi Unit: 20 từ / cụm từ trọng tâm kèm câu ví dụ và từ vựng học thêm, sau đó luyện dịch cụm từ, thay thế cụm từ và dịch câu.</p><div class="tiles">';
+  D.forEach(function (U, ti) {
+    var tot = U.days.length + U.pr.length, done = U.days.filter(function (d, di) { return (S.data.voc[vKey('E', ti, di)] || {}).pass; }).length + U.pr.filter(function (d, pi) { return rec(wKey('E' + U.n, pi)).pass; }).length;
+    h += '<button class="tile" data-t="' + ti + '"><span class="small muted">Unit ' + U.n + '</span><b>' + esc(U.t.replace(/^Unit \d+ – /, '')) + '</b><span class="small">' + done + '/' + tot + ' ngày đạt</span><div class="bar"><i style="width:' + (done / tot * 100) + '%"></i></div></button>';
+  });
+  tb.innerHTML = h + '</div></div>';
+  $$('.tile', tb).forEach(function (b) { b.onclick = function () { view.topic = +b.dataset.t; renderHome(); }; });
 }
 
 /* ===================== ĐỒNG BỘ (Khu vực giáo viên) ===================== */
@@ -755,10 +792,10 @@ function finishW() {
   function snap() {
     var ex = S ? S.data.ex : {}, voc = S ? S.data.voc : {};
     var nL = Object.keys(ex).filter(function (k) { return k[0] === 'L' && ex[k].pass; }).length, nR = Object.keys(ex).filter(function (k) { return k[0] === 'R' && ex[k].pass; }).length;
-    var nV = Object.keys(ex).filter(function (k) { return k[0] === 'V' && ex[k].pass; }).length;
+    var nV = Object.keys(ex).filter(function (k) { return k[0] === 'V' && k[1] !== 'E' && ex[k].pass; }).length, nE = Object.keys(ex).filter(function (k) { return k.slice(0, 2) === 'VE' && ex[k].pass; }).length + Object.keys(voc).filter(function (k) { return k[0] === 'E' && voc[k].pass; }).length;
     var nS = Object.keys(voc).filter(function (k) { return k[0] === 'S' && voc[k].pass; }).length, nW = Object.keys(voc).filter(function (k) { return k[0] === 'W' && voc[k].pass; }).length;
     var td = S ? (S.data.days[today()] || {}) : {};
-    return { progress: 'Nghe ' + nL + '/131 · Đọc ' + nR + '/108 · Viết ' + nV + '/78 ngày · TV Nói ' + nS + ' ngày · TV Viết ' + nW + ' ngày', today: (td.ex || 0) + ' bài Nghe/Đọc, ' + (td.wr || 0) + ' ngày Viết, ' + (td.voc || 0) + ' buổi từ vựng', viol7: td.viol || 0, violTotal: S ? (S.data.violTotal || 0) : 0, report: 'Bài Nghe/Đọc đạt: ' + (nL + nR) };
+    return { progress: 'Nghe ' + nL + '/131 · Đọc ' + nR + '/108 · Viết ' + nV + '/78 ngày · Essential ' + nE + '/90 ngày · TV Nói ' + nS + ' ngày · TV Viết ' + nW + ' ngày', today: (td.ex || 0) + ' bài Nghe/Đọc, ' + (td.wr || 0) + ' ngày Viết, ' + (td.voc || 0) + ' buổi từ vựng', viol7: td.viol || 0, violTotal: S ? (S.data.violTotal || 0) : 0, report: 'Bài Nghe/Đọc đạt: ' + (nL + nR) };
   }
   function push() {
     if (!URL || busy || !student || student.sid === '__teacher__') return;
