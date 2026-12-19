@@ -828,5 +828,10 @@ window.KEN_GUARD = {
 <script src="shared/ken-pass.js?v=2"></script>
 <script>window.KEN_ACCT = { app: 'english1c', student: 'ke1_student', keys: ['ke1_'], skip: [] };</script>
 <script src="shared/ken-account.js"></script>
+<script>window.TNAV_CFG = { item: '#tb .exb', parent: '#tb .tile',
+  up: function () { try { stopEx(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} renderHome(); },
+  upParent: function () { try { stopEx(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} view.d = null; view.topic = null; view.wl = null; view.th = false; renderHome(); },
+  label: function (el) { var b = el.querySelector('b'); return (b ? b.textContent : el.textContent); } };</script>
+<script src="shared/tnav.js?v=1"></script>
 </body>
 </html>
