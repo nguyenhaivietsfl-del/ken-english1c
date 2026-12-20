@@ -592,7 +592,7 @@ function vEnd() {
 
 /* ===================== VIẾT CÂU (Writing – SHS Part 2) ===================== */
 /* WRI = [{L, t, days:[{ins, sub, ctx, r, s, it:[{k:'w'|'e'|'p'|'c', p, a:[alts], h:[hints], o:[opts], ex}]}]}]; WTH = {L: html lý thuyết} */
-var WPASS = 60, WITEM = 0.6, WX = null;
+var WPASS = 40, WITEM = 0.6, WX = null;
 function wKey(L, di) { return 'V' + L + '-' + di; }
 var CONTR = [[/\bcan't\b|\bcan not\b/g, 'cannot'], [/\bwon't\b/g, 'will not'], [/\bshan't\b/g, 'shall not'], [/n't\b/g, ' not'], [/'re\b/g, ' are'], [/'m\b/g, ' am'], [/'ve\b/g, ' have'], [/'ll\b/g, ' will'], [/'d\b/g, ' would']];
 function wNorm(s) {
@@ -621,10 +621,27 @@ function wPunct(u, k) {
   var B = bag(b), hit = 0; a.forEach(function (x) { if (B[x]) { B[x]--; hit++; } });
   return hit / Math.max(a.length, b.length);
 }
+/* chấm theo DẠNG CÂU: chỉ so "khung ngữ pháp" (từ chức năng, trợ động từ, liên từ, giới từ, đuôi -ing/-ed…), không so ý/nội dung */
+var FW = ('who whom whose which that where when why how whether if unless although though despite spite because since as so such than while whereas until till before after once and but or nor yet both either neither not never no ' +
+  'be am is are was were been being have has had having do does did will would shall should can could may might must ought to used ' +
+  'more most less least too enough however therefore moreover furthermore nevertheless otherwise instead order addition result due owing thanks even only').split(' ');
+var FWS = {}; FW.forEach(function (w) { FWS[w] = 1; });
+var IRR = 'been done gone made built written taken given seen known shown grown born found told sold bought brought thought taught caught held kept left lost met paid put read said sent spent stood understood won broken chosen driven eaten fallen forgotten frozen hidden ridden risen shaken spoken stolen sworn thrown woken worn torn begun drunk rung sung sunk swum run come become cut hit hurt let set shut spread cost';
+var IRRS = {}; IRR.split(' ').forEach(function (w) { IRRS[w] = 1; });
+function wFrame(s) { return wNorm(s).map(function (w) { return FWS[w] ? w : /ing$/.test(w) && w.length > 4 ? '~ING' : (/ed$/.test(w) && w.length > 3) || IRRS[w] ? '~ED' : ''; }).filter(Boolean); }
+/* đúng khung câu từ 50% trở lên → tính đạt (quy về ≥ mức đạt của câu) */
+function wSimS(u, k) { var a = wSim(u, k), b = wStruct(u, k); if (wFrame(k).length >= 2 && b < 0.34 && a < 0.95) a = Math.min(a, WITEM - 0.01); return Math.max(a, b >= 0.5 ? Math.max(WITEM, b) : b * WITEM); }
+function wStruct(u, k) {
+  var a = wFrame(u), b = wFrame(k);
+  if (b.length < 2) return 0;
+  var nu = wNorm(u).length, nk = wNorm(k).length; if (nu < Math.max(3, nk * 0.5)) return 0;
+  var D = lcsT(a, b), l = D[a.length][b.length], cov = l / b.length, extra = Math.max(0, a.length - l - 3) / Math.max(4, b.length);
+  return Math.max(0, cov - extra * 0.5);
+}
 function wGrade(it, u) {
   var best = { r: 0, k: it.a[0] };
   it.a.forEach(function (k) {
-    var r = it.k === 'c' ? (String(u).trim().toLowerCase() === k.toLowerCase() ? 1 : 0) : it.k === 'e' ? wEdit(u, it.p, k) : it.k === 'p' ? wPunct(u, k) : wSim(u, k);
+    var r = it.k === 'c' ? (String(u).trim().toLowerCase() === k.toLowerCase() ? 1 : 0) : it.k === 'e' ? wEdit(u, it.p, k) : it.k === 'p' ? wPunct(u, k) : wSimS(u, k);
     if (r > best.r) best = { r: r, k: k };
   });
   return best;
@@ -657,7 +674,7 @@ function renderWrite(D) {
     }
     var h = '<div class="card"><button class="btn ghost" id="bk">← Các Lesson</button><h2 style="margin-top:10px">✍️ Lesson ' + G.L + ': ' + esc(G.t) + '</h2>' +
       '<div class="row"><button class="btn" id="th">📘 Đọc lý thuyết trước</button></div>' +
-      (G.days.length ? '<p class="muted small">' + G.days.length + ' ngày luyện, mỗi ngày vài câu cho nhẹ. Mỗi câu viết đúng khoảng <b>' + Math.round(WITEM * 100) + '%</b> so với câu mẫu là được tính đúng; đúng từ <b>' + WPASS + '%</b> số câu là <b>đạt</b> và mở ngày tiếp theo.</p><div class="exl">' : '<p class="muted">Lesson này chỉ có lý thuyết – em đọc kỹ và ghi chép nhé.</p>');
+      (G.days.length ? '<p class="muted small">' + G.days.length + ' ngày luyện, mỗi ngày vài câu cho nhẹ. Mỗi câu chỉ cần <b>đúng ngữ pháp, đúng dạng câu</b> như câu mẫu là được tính đúng (không cần ý giống hệt); đúng từ <b>' + WPASS + '%</b> số câu là <b>đạt</b> và mở ngày tiếp theo.</p><div class="exl">' : '<p class="muted">Lesson này chỉ có lý thuyết – em đọc kỹ và ghi chép nhé.</p>');
     var open = true;
     G.days.forEach(function (d, i) {
       var r = rec(wKey(G.L, i)), lock = !open && !TEACH, cls = r.pass ? 'pass' : lock ? 'lock' : 'cur';
@@ -670,7 +687,7 @@ function renderWrite(D) {
     $$('.exb', tb).forEach(function (b) { b.onclick = function () { if (b.disabled) return; startW(D, G, +b.dataset.i); }; });
     return;
   }
-  var h = '<div class="card"><h2>✍️ Luyện Viết câu – Writing Skills</h2><p class="muted small">15 Lesson ngữ pháp – câu cho IELTS Writing: mỗi Lesson có <b>📘 lý thuyết</b> và các <b>ngày luyện</b> (dịch câu, viết lại câu, nối câu, sửa lỗi, dấu câu…). Viết đúng khoảng ' + Math.round(WITEM * 100) + '% mỗi câu là được tính đúng, đạt từ ' + WPASS + '%.</p><div class="tiles">';
+  var h = '<div class="card"><h2>✍️ Luyện Viết câu – Writing Skills</h2><p class="muted small">15 Lesson ngữ pháp – câu cho IELTS Writing: mỗi Lesson có <b>📘 lý thuyết</b> và các <b>ngày luyện</b> (dịch câu, viết lại câu, nối câu, sửa lỗi, dấu câu…). Mỗi câu chỉ cần đúng ngữ pháp, đúng dạng câu (không cần ý giống câu mẫu); đạt từ ' + WPASS + '% số câu là qua.</p><div class="tiles">';
   D.forEach(function (G) {
     var done = G.days.filter(function (d, i) { return rec(wKey(G.L, i)).pass; }).length;
     h += '<button class="tile" data-l="' + G.L + '"><span class="small muted">Lesson ' + G.L + '</span><b>' + esc(G.t) + '</b><span class="small">' + (G.days.length ? done + '/' + G.days.length + ' ngày đạt' : '📘 Lý thuyết') + '</span>' + (G.days.length ? '<div class="bar"><i style="width:' + (done / G.days.length * 100) + '%"></i></div>' : '') + '</button>';
@@ -684,7 +701,7 @@ function startW(D, G, di) {
   WX = { D: D, G: G, di: di, d: d, key: wKey(G.L, di), ans: {}, t0: Date.now(), viol: 0, done: false };
   var h = '<div class="topbar"><div class="t"><b>' + (G.back ? '📚 Essential Vocab · Luyện tập ' + (di + 1) : '✍️ Lesson ' + G.L + ' · Ngày ' + (di + 1)) + '</b><br>' + esc(G.t) + ' · ' + d.it.length + ' câu</div><div class="tm" id="tm">' + (TEACH ? '👩‍🏫 Giảng dạy' : '0:00') + '</div></div>';
   h += '<div class="card hlz"><div class="wi">' + wIns(d) + (d.sub ? '<div class="small">' + esc(d.sub) + '</div>' : '') + '</div>' + (d.ctx ? '<div class="wctx">' + esc(d.ctx) + '</div>' : '') +
-    '<p class="small muted" style="margin:6px 0 0">💡 ' + (d.it[0].ph ? 'Chỉ gõ <b>cụm từ tiếng Anh</b> thay cho phần tô vàng' : 'Viết <b>cả câu hoàn chỉnh</b>' + (d.it[0].k === 'c' ? '' : ', nhớ viết hoa đầu câu và dấu chấm cuối câu')) + '. Mỗi câu đúng khoảng ' + Math.round(WITEM * 100) + '% là được tính đúng. <button class="lnk" id="tl">' + (G.ref ? '📋 Xem lại 20 từ của Unit' : '📘 Xem lại lý thuyết') + '</button></p>' +
+    '<p class="small muted" style="margin:6px 0 0">💡 ' + (d.it[0].ph ? 'Chỉ gõ <b>cụm từ tiếng Anh</b> thay cho phần tô vàng' : 'Viết <b>cả câu hoàn chỉnh</b>' + (d.it[0].k === 'c' ? '' : ', nhớ viết hoa đầu câu và dấu chấm cuối câu')) + '. Chỉ cần đúng ngữ pháp, đúng dạng câu là được tính đúng – không cần ý giống câu mẫu. <button class="lnk" id="tl">' + (G.ref ? '📋 Xem lại 20 từ của Unit' : '📘 Xem lại lý thuyết') + '</button></p>' +
     (TEACH ? '<div class="row" style="margin-top:8px"><button class="btn" id="allk">👁 Hiện tất cả câu mẫu</button><button class="btn" id="big">🔍 Chữ to</button></div>' : '') + '</div>';
   d.it.forEach(function (it, i) {
     var n = d.s + i;
@@ -731,9 +748,9 @@ function finishW() {
     rows.map(function (x) { return (x.ok ? '✓ ' : '✗ ') + 'Câu ' + x.n + ' (' + x.r + '%): ' + (x.u || '(bỏ trống)'); }).join('\n');
   var nxt = W.G.days[W.di + 1] ? W.di + 1 : null;
   var h = '<div class="card center"><div class="muted small">' + esc(title) + '</div><div class="score" style="color:' + (pass ? 'var(--ok)' : 'var(--bad)') + '">' + pct + '<small>%</small></div><h2>' + (TEACH ? '📊 Kết quả & câu mẫu' : pass ? '🎉 Đạt! ' + (nxt != null ? 'Đã mở ngày tiếp theo.' : 'Hoàn thành Lesson ' + W.G.L + '!') : '😅 Chưa đạt ' + WPASS + '% – viết lại nhé!') + '</h2>' +
-    '<p class="small muted">' + ok + '/' + d.it.length + ' câu đạt (mỗi câu cần giống câu mẫu khoảng ' + Math.round(WITEM * 100) + '%).' + (SHOW ? '' : ' Khi đạt từ ' + WPASS + '%, em sẽ được xem câu mẫu.') + '</p>' +
+    '<p class="small muted">' + ok + '/' + d.it.length + ' câu đạt – câu được tính đạt khi viết đúng dạng câu / cấu trúc ngữ pháp như câu mẫu (không cần ý giống hệt). Đạt từ ' + WPASS + '% là qua bài.' + (SHOW ? '' : ' Khi đạt từ ' + WPASS + '%, em sẽ được xem câu mẫu.') + '</p>' +
     '<div class="row" style="justify-content:center">' + (TEACH ? '' : '<button class="btn pri" id="cp">📋 Sao chép kết quả gửi Zalo</button>') + '<button class="btn ok" id="again">🔁 Làm lại</button>' + (nxt != null && (pass || TEACH) ? '<button class="btn ok" id="nx">➡️ Ngày ' + (nxt + 1) + '</button>' : '') + '<button class="btn ghost" id="list">📋 Danh sách ngày</button></div></div>';
-  h += '<div class="card"><h2>🔎 Từng câu</h2><p class="small muted">' + (SHOW ? '<span class="dw">đỏ gạch</span> = chữ em viết khác / thừa · <span class="dm">vàng</span> = chữ có trong câu mẫu mà em chưa viết. Có nhiều cách viết đúng – câu mẫu chỉ là một cách.' : 'Câu ✗ là câu chưa đủ ' + Math.round(WITEM * 100) + '% – em xem lại lý thuyết rồi viết lại.') + '</p>' +
+  h += '<div class="card"><h2>🔎 Từng câu</h2><p class="small muted">' + (SHOW ? '<span class="dw">đỏ gạch</span> = chữ em viết khác / thừa · <span class="dm">vàng</span> = chữ có trong câu mẫu mà em chưa viết. Có nhiều cách viết đúng – câu mẫu chỉ là một cách.' : 'Câu ✗ là câu chưa đúng dạng câu / cấu trúc cần dùng – em xem lại lý thuyết rồi viết lại.') + '</p>' +
     rows.map(function (x) {
       return '<div class="rv ' + (x.ok ? 'ok' : 'bad') + '"><b>Câu ' + x.n + '</b> ' + (x.ok ? '✓ Đạt' : '✗ Chưa đạt') + ' <span class="pill ' + (x.ok ? 'ok' : 'bad') + '">' + x.r + '%</span><div class="small muted" style="margin-top:2px">' + esc(x.it.p) + '</div>' +
         (SHOW ? (x.it.k === 'c' ? '<div class="wd">Em chọn: <b>' + esc(x.u || '(bỏ trống)') + '</b> · Đáp án: <b>' + esc(x.it.a.join(' / ')) + '</b></div>' : wDiff(x.u, x.k) + (x.it.a.length > 1 ? '<div class="small muted">Cách khác: ' + x.it.a.filter(function (a) { return a !== x.k; }).map(esc).join(' · ') + '</div>' : '')) : '<div class="wd">Em viết: <b>' + esc(x.u || '(bỏ trống)') + '</b></div>') + '</div>';
@@ -757,7 +774,7 @@ function renderEss(D) {
   var tb = $('#tb');
   if (view.topic != null) {
     var ti = view.topic, U = D[ti], G = essG(U, ti), open = true, i = 0;
-    var h = '<div class="card"><button class="btn ghost" id="bk">← Các Unit</button><h2 style="margin-top:10px">📚 ' + esc(U.t) + '</h2><p class="muted small">6 ngày: 2 ngày học 20 từ / cụm từ trọng tâm (thẻ từ, nghe, chọn, điền, gõ – đạt từ ' + PASS + '%) rồi 4 ngày luyện tập theo sách (Bài 1, Bài 2, Bài 3) – mỗi câu đúng khoảng ' + Math.round(WITEM * 100) + '% là tính đúng, đạt từ ' + WPASS + '%. Làm xong ngày trước mới mở ngày sau.</p><div class="row"><button class="btn" id="ref">📋 Xem bảng 20 từ của Unit</button></div><div class="exl" style="margin-top:10px">';
+    var h = '<div class="card"><button class="btn ghost" id="bk">← Các Unit</button><h2 style="margin-top:10px">📚 ' + esc(U.t) + '</h2><p class="muted small">6 ngày: 2 ngày học 20 từ / cụm từ trọng tâm (thẻ từ, nghe, chọn, điền, gõ – đạt từ ' + PASS + '%) rồi 4 ngày luyện tập theo sách (Bài 1, Bài 2, Bài 3) – mỗi câu chỉ cần đúng ngữ pháp, đúng dạng câu là tính đúng, đạt từ ' + WPASS + '% là qua. Làm xong ngày trước mới mở ngày sau.</p><div class="row"><button class="btn" id="ref">📋 Xem bảng 20 từ của Unit</button></div><div class="exl" style="margin-top:10px">';
     U.days.forEach(function (d, di) {
       var r = S.data.voc[vKey('E', ti, di)] || {}, lock = !open && !TEACH;
       h += '<button class="exb ' + (r.pass ? 'pass' : lock ? 'lock' : 'cur') + '" data-v="' + di + '"' + (lock ? ' disabled' : '') + '><b>' + (lock ? '🔒 ' : r.pass ? '✅ ' : '▶️ ') + 'Ngày ' + (++i) + ' · Học từ</b><span class="small muted">' + esc(d.t) + '</span>' + (r.best != null ? '<br><span class="pill ' + (r.pass ? 'ok' : 'bad') + '">Cao nhất ' + r.best + '%</span>' : '') + '</button>';
